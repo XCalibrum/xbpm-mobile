@@ -1,0 +1,99 @@
+import Constants from "expo-constants";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Muted, Problem, useColors } from "../../components/ui";
+import { errorText, useT, type Key } from "../../lib/i18n";
+import { useSession } from "../../lib/session";
+import type { Lang } from "../../lib/types";
+
+const LANGS: { value: Lang | null; key?: Key; label?: string }[] = [
+  { value: null, key: "settings.lang.auto" },
+  { value: "pl", label: "Polski" },
+  { value: "en", label: "English" },
+];
+
+const FEATURES = ["tasks", "files", "agents", "push"] as const;
+
+/** Account, server, language and signing out. */
+export default function Settings() {
+  const t = useT();
+  const c = useColors();
+  const session = useSession();
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      session.refreshAccount().catch(() => undefined);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [session.client]),
+  );
+
+  const signOut = async () => {
+    setBusy(true);
+    try {
+      await session.signOut();
+    } catch (err) {
+      setProblem(errorText(t, err));
+      setBusy(false);
+    }
+  };
+
+  const on = FEATURES.filter((f) => session.features[f]);
+  const section = (title: string, children: React.ReactNode) => (
+    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Text style={[styles.title, { color: c.muted }]}>{title}</Text>
+      {children}
+    </View>
+  );
+
+  return (
+    <SafeAreaView edges={["top"]} style={[styles.fill, { backgroundColor: c.bg }]}>
+      <ScrollView contentContainerStyle={styles.body}>
+        {section(
+          t("settings.account"),
+          <>
+            <Text style={[styles.value, { color: c.text }]}>{session.account?.display_name || session.account?.username || ""}</Text>
+            <Muted>{session.saved.server}</Muted>
+          </>,
+        )}
+        {on.length ? section(t("settings.features"), <Muted>{on.map((f) => t(`feature.${f}`)).join(", ")}</Muted>) : null}
+        {section(
+          t("settings.language"),
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {LANGS.map((l) => {
+              const picked = session.saved.lang === l.value;
+              return (
+                <Pressable
+                  key={String(l.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: picked }}
+                  onPress={() => session.setLang(l.value)}
+                  style={[styles.chip, { borderColor: picked ? c.accent : c.border, backgroundColor: picked ? c.accent : c.card }]}
+                >
+                  <Text style={{ color: picked ? c.accentText : c.text }}>{l.key ? t(l.key) : l.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>,
+        )}
+        <Problem text={problem} />
+        <Button kind="danger" label={t("settings.signout")} busy={busy} onPress={() => void signOut()} />
+        <Muted style={styles.version}>{t("settings.version", { version: Constants.expoConfig?.version ?? "" })}</Muted>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  body: { padding: 16, gap: 14 },
+  card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 8 },
+  title: { fontSize: 13, fontWeight: "600" },
+  value: { fontSize: 17, fontWeight: "600" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, minHeight: 40, justifyContent: "center" },
+  version: { textAlign: "center" },
+});

@@ -1,0 +1,92 @@
+# XBPM Mobile
+
+XBPM on your phone (iPhone and Android). Type a prompt or paste text, pick an XBPM process and get the result:
+copy it or share it to another app. The app is the phone companion of
+[XBPM Desktop](https://github.com/XCalibrum/xbpm-desktop) and works the same way.
+
+*Polski opis niżej.*
+
+## How it works
+
+1. In XBPM an administrator turns on the external API (Settings, System tab, External apps), turns on *Phone* and
+   marks processes as *Available in: Phone*.
+2. In the app you type your XBPM address and sign in. The system browser shows the XBPM sign in and consent pages
+   (OAuth 2.0 Authorization Code with PKCE, RFC 8252). The code comes back on the app's own scheme
+   `pl.calibrum.xbpm:/oauth`, which XBPM accepts only for this app. The app never sees your password and keeps only
+   a refresh token, in the iOS Keychain or the Android Keystore (readable after the first unlock, never moved to
+   another device). XBPM rotates the refresh token and drops the consent when an old one is used again.
+3. Type a prompt and tap a process. Recently used processes come first. A process that needs more than the prompt
+   opens a small form (text, numbers, dates, yes or no, choices).
+4. The octopus works until the run ends, then shows the result with *Copy*, *Share* and *Open in XBPM*.
+5. *History* lists your latest runs, from XBPM and from the apps. *Settings* shows the account, what the
+   administrator turned on, the language and *Sign out* (XBPM forgets the refresh token).
+
+The app talks only to your XBPM server, through the public API `/api/ext/v1`. No telemetry.
+
+### Coming next
+
+Tasks (approve, reject, answer), push notifications, chats with agents, photos and files in the prompt, and the
+system *Share* menu (send text, a link or a photo from any app to XBPM). The XBPM server side of these is ready
+(see the switches in External apps, Phone).
+
+### Push notifications
+
+When the administrator turns on *Push notifications*, the XBPM server sends a short message (the task title or the
+process name) to the [Expo Push service](https://docs.expo.dev/push-notifications/overview/), which passes it to
+Apple (APNs) or Google (FCM). No store keys are needed on the XBPM server. The server must reach
+`https://exp.host`. Without push the app checks for changes while it is open.
+
+## For IT
+
+- The phone must reach XBPM: in the company network (Wi-Fi), through a VPN, or from the internet through the
+  XBPM bridge (Cloudflare). The address must be `https://`, plain `http://` is accepted only for local addresses
+  (private IPv4, `.local`, `.lan`).
+- Revoke access of a phone in XBPM, My settings, Connected apps (or an administrator for any user). The phone is
+  signed out at its next call.
+- The app has no administrator settings of its own and no hidden server addresses.
+
+## Development
+
+Expo SDK 58 (React Native, TypeScript, Expo Router). Needs Node.js 22.13 or newer.
+
+```bash
+npm install
+npm test          # jest (jest-expo)
+npm run lint      # eslint and tsc
+npm run web       # quick look in the browser (sign in does not work there, the scheme is for phones)
+```
+
+Signing in needs the app's own scheme, so use a development build instead of Expo Go:
+
+```bash
+npx eas-cli@latest build --profile development --platform android   # or ios
+npx expo start --dev-client
+```
+
+`ios/` and `android/` are generated from `app.json` (Continuous Native Generation) and are not kept in the repo.
+
+## Releases
+
+Builds are made in the cloud with EAS (`eas build --profile production`), so iOS builds need no Mac. See
+[docs/STORES.md](docs/STORES.md) for App Store and Google Play.
+
+## Licence
+
+Apache License 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+---
+
+## Po polsku
+
+XBPM w telefonie (iPhone i Android). Wpisujesz polecenie albo wklejasz tekst, wybierasz proces XBPM i dostajesz
+wynik: kopiujesz go albo udostępniasz do innej aplikacji. To telefoniczny odpowiednik XBPM Desktop.
+
+1. Administrator XBPM włącza API dla aplikacji (Ustawienia, System, Aplikacje zewnętrzne), włącza *Telefon* i
+   zaznacza w procesach *Dostępny w: Telefon*.
+2. W aplikacji wpisujesz adres XBPM i logujesz się w przeglądarce systemowej (OAuth z PKCE). Aplikacja nie zna
+   hasła, trzyma tylko token odświeżający w Keychain (iOS) albo Keystore (Android).
+3. Wpisujesz polecenie i dotykasz procesu. Proces z dodatkowymi polami otwiera mały formularz.
+4. Wynik kopiujesz, udostępniasz albo otwierasz w XBPM. Historia pokazuje ostatnie przebiegi.
+
+Powiadomienia push (gdy administrator je włączy) idą przez usługę Expo do Apple i Google. Serwer wysyła tylko tytuł
+zadania albo nazwę procesu. Dostęp telefonu odbierasz w XBPM, Moje ustawienia, Połączone aplikacje.

@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "XBPM",
+    "slug": "xbpm-mobile",
+    "version": "0.1.0",
+    "scheme": "pl.calibrum.xbpm",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "pl.calibrum.xbpm",
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "pl.calibrum.xbpm",
+      "adaptiveIcon": {
+        "backgroundColor": "#06283D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-localization"
+    ]
+  }
+}
