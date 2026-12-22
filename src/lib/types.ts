@@ -75,3 +75,146 @@ export interface StartBody {
   values: Record<string, unknown>;
   files?: string[];
 }
+
+/** An open task in XBPM that the person decides (approval, question from an agent, form to fill in). */
+export interface OpenTask {
+  id: string;
+  kind: string;
+  title: string;
+  summary?: string;
+  process_name: string;
+  run_id: string;
+  created_at: string;
+  /** The task in XBPM, opened in the browser. */
+  url: string;
+}
+
+/** A field of the form of a task (the server sends only what the app can show). */
+export interface TaskField {
+  key: string;
+  label: string;
+  type: string;
+  required: boolean;
+  help: string;
+  /** False: shown, not changed (a read only form, a locked field, a result). */
+  editable: boolean;
+  options?: FieldOption[];
+  min?: number | null;
+  max?: number | null;
+  step_by?: number | null;
+  unit?: string;
+  date_format?: "date" | "datetime" | "time";
+  max_length?: number | null;
+  columns?: { key: string; label: string }[];
+  select?: "none" | "one" | "many";
+  /** `info` fields: Markdown text. */
+  text?: string;
+}
+
+export interface TaskForm {
+  fields: TaskField[];
+  /** Values the form starts with (table: the rows to choose from). */
+  values: Record<string, unknown>;
+  read_only: boolean;
+}
+
+/** One task with its content (Markdown) and what the person may do with it here. */
+export interface TaskDetail extends OpenTask {
+  body: string;
+  status: string;
+  can_decide: boolean;
+  /** Decided in this app (approval, question, review). Other kinds are filled in in XBPM. */
+  inline: boolean;
+  allow_reject: boolean;
+  /** Rejecting needs a reason. */
+  needs_reason: boolean;
+  assistant: string | null;
+  /** Repair of a process: the ways to apply the change (`run`, `continue`, `apply`, `agent`). */
+  modes: string[] | null;
+  repair: boolean;
+  /** Form to fill in, null for a task without one (or with a field only XBPM can show). */
+  form: TaskForm | null;
+}
+
+export interface TaskDecision {
+  decision?: "approve" | "reject";
+  text: string;
+  /** Values of the form, a table as the numbers of the chosen rows. */
+  values?: Record<string, unknown>;
+}
+
+/** A file or image attached to a prompt, uploaded to XBPM as soon as it is added. */
+export interface AttachmentRef {
+  id: string;
+  name: string;
+  content_type: string;
+  size: number;
+}
+
+/** A file picked on the phone, on its way to XBPM. */
+export interface PickedFile {
+  uri: string;
+  name: string;
+  type: string;
+}
+
+export const MAX_ATTACHMENTS = 10;
+
+/** One page of a list from XBPM. */
+export interface Page<T> {
+  items: T[];
+  total: number;
+}
+
+/** An agent the person may chat with in the app (XBPM: agent with "Available in the mobile app"). */
+export interface ChatAgent {
+  id: string;
+  name: string;
+  role: string;
+  description: string;
+  avatar: { color: string; variant: number };
+  /** Name of the person's own folder the agent lies in, null otherwise. */
+  folder: string | null;
+}
+
+/** A message of the person with the answer of the agent. */
+export interface ChatMessage {
+  id: string;
+  status: RunStatus;
+  text: string;
+  /** Names of the files sent with the message. */
+  attachments: string[];
+  /** The answer in Markdown (empty while the agent works). */
+  answer: string;
+  error: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+}
+
+/** A chat on the list of the history. */
+export interface ChatBrief {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  title: string;
+  favorite: boolean;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** A chat with its messages. `active_run_id` is the answer still being written. */
+export interface Chat extends ChatBrief {
+  agent: ChatAgent;
+  messages: ChatMessage[];
+  active_run_id: string | null;
+  /** The agent reads files (files can be attached when the administrator turned files on). */
+  can_attach: boolean;
+}
+
+export interface ChatQuery {
+  agentId?: string;
+  q?: string;
+  favorite?: boolean;
+  offset?: number;
+}

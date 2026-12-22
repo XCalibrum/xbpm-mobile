@@ -1,13 +1,14 @@
 import { getLocales } from "expo-localization";
 import * as WebBrowser from "expo-web-browser";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 import { XbpmClient } from "./client";
 import { AppError } from "./errors";
 import { LangContext, langOf } from "./i18n";
 import { discover, login, type Metadata, type OpenAuth } from "./oauth";
 import { normalizeServer, serverCandidates } from "./server";
 import { EMPTY, loadSaved, storeSaved, vault, withRecent, type Saved } from "./store";
-import { NO_FEATURES, type Account, type Features, type Lang } from "./types";
+import { NO_FEATURES, type Account, type Features, type Lang, type OpenTask } from "./types";
 
 export interface Session {
   /** Saved settings were read (until then the app shows nothing). */
@@ -16,14 +17,21 @@ export interface Session {
   client: XbpmClient | null;
   account: Account | null;
   features: Features;
+  /** Open tasks of the person (null until read or when tasks are off). Refreshed while the app is open. */
+  tasks: OpenTask[] | null;
   lang: Lang;
   connect(server: string): Promise<void>;
   signOut(): Promise<void>;
   /** Reads the account again (features turned on or off in XBPM). */
   refreshAccount(): Promise<void>;
+  refreshTasks(): Promise<OpenTask[] | null>;
   touchRecent(processId: string): void;
   setLang(lang: Lang | null): void;
+  setPush(on: boolean): void;
 }
+
+/** How often the open tasks are read while the app is in front. */
+const TASKS_POLL_MS = 30_000;
 
 const SessionContext = createContext<Session | null>(null);
 
@@ -54,6 +62,7 @@ export function SessionProvider({ children, openAuth = systemOpenAuth }: { child
   const [saved, setSaved] = useState<Saved>(EMPTY);
   const [client, setClient] = useState<XbpmClient | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  const [tasks, setTasks] = useState<OpenTask[] | null>(null);
 
   const save = useCallback((next: Saved) => {
     setSaved(next);
@@ -98,19 +107,64 @@ export function SessionProvider({ children, openAuth = systemOpenAuth }: { child
     }
     setClient(null);
     setAccount(null);
+    setTasks(null);
   }, [client]);
 
   const refreshAccount = useCallback(async () => {
     if (client) setAccount(await client.me());
   }, [client]);
 
+  const tasksOn = Boolean(account?.features?.tasks);
+  const refreshTasks = useCallback(async () => {
+    if (!client || !tasksOn) return null;
+    try {
+      const items = await client.tasks();
+      setTasks(items);
+      return items;
+    } catch {
+      return null;
+    }
+  }, [client, tasksOn]);
+
+  // the list of tasks follows XBPM while the app is open (the push notification wakes the phone when it is not)
+  const refreshRef = useRef(refreshTasks);
+  useEffect(() => {
+    refreshRef.current = refreshTasks;
+  }, [refreshTasks]);
+  useEffect(() => {
+    if (!client || !tasksOn) return;
+    void refreshRef.current();
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const start = () => {
+      stop();
+      timer = setInterval(() => void refreshRef.current(), TASKS_POLL_MS);
+    };
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = undefined;
+    };
+    start();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        void refreshRef.current();
+        start();
+      } else stop();
+    });
+    return () => {
+      stop();
+      sub.remove();
+    };
+  }, [client, tasksOn]);
+
   const touchRecent = useCallback((id: string) => save({ ...saved, recent: withRecent(saved.recent, id) }), [save, saved]);
   const setLang = useCallback((lang: Lang | null) => save({ ...saved, lang }), [save, saved]);
+
+  const setPush = useCallback((on: boolean) => save({ ...saved, push: on }), [save, saved]);
 
   const lang: Lang = saved.lang ?? langOf(getLocales()[0]?.languageTag);
   const features = useMemo<Features>(() => ({ ...NO_FEATURES, ...(account?.features ?? {}) }), [account]);
 
-  const value: Session = { ready, saved, client, account, features, lang, connect, signOut, refreshAccount, touchRecent, setLang };
+  const value: Session = { ready, saved, client, account, features, tasks: client && tasksOn ? tasks : null, lang, connect, signOut, refreshAccount, refreshTasks, touchRecent, setLang, setPush };
   return (
     <SessionContext.Provider value={value}>
       <LangContext.Provider value={lang}>{children}</LangContext.Provider>

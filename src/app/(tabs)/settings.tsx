@@ -1,10 +1,11 @@
 import Constants from "expo-constants";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Muted, Problem, useColors } from "../../components/ui";
 import { errorText, useT, type Key } from "../../lib/i18n";
+import { disablePush, enablePush, pushPermission, pushSupport, type PushState } from "../../lib/push";
 import { useSession } from "../../lib/session";
 import type { Lang } from "../../lib/types";
 
@@ -41,6 +42,41 @@ export default function Settings() {
     }
   };
 
+  const [push, setPushState] = useState<PushState>("off");
+  const pushWanted = session.saved.push;
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const support = pushSupport();
+      let next: PushState = "off";
+      if (!session.features.push) next = "unavailable";
+      else if (support !== "ok") next = support;
+      else if ((await pushPermission()) === "denied") next = "denied";
+      else if (pushWanted) next = "on";
+      if (alive) setPushState(next);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [session.features.push, pushWanted]);
+
+  const togglePush = async () => {
+    if (!session.client) return;
+    setProblem("");
+    try {
+      if (push === "on") {
+        session.setPush(false);
+        await disablePush(session.client);
+        setPushState("off");
+      } else {
+        session.setPush(true);
+        setPushState(await enablePush(session.client, session.lang));
+      }
+    } catch (err) {
+      setProblem(errorText(t, err));
+    }
+  };
+
   const on = FEATURES.filter((f) => session.features[f]);
   const section = (title: string, children: React.ReactNode) => (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
@@ -60,6 +96,15 @@ export default function Settings() {
           </>,
         )}
         {on.length ? section(t("settings.features"), <Muted>{on.map((f) => t(`feature.${f}`)).join(", ")}</Muted>) : null}
+        {session.features.push
+          ? section(
+              t("push.title"),
+              <>
+                <Muted>{push === "on" ? t("push.on") : push === "off" ? t("push.off") : t(`push.${push}`)}</Muted>
+                {push === "on" || push === "off" ? <Button kind="plain" label={push === "on" ? t("push.turnOff") : t("push.turnOn")} onPress={() => void togglePush()} /> : null}
+              </>,
+            )
+          : null}
         {section(
           t("settings.language"),
           <View style={styles.chips} accessibilityRole="radiogroup">

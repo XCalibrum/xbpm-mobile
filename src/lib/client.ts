@@ -1,6 +1,6 @@
 import { AppError, serverMessage } from "./errors";
 import { apiBase, refresh, revoke, type FetchFn, type Metadata, type Tokens } from "./oauth";
-import type { Account, ChannelProcess, RunBrief, RunDetail, StartBody } from "./types";
+import type { Account, AttachmentRef, ChannelProcess, Chat, ChatAgent, ChatBrief, ChatMessage, ChatQuery, OpenTask, Page, PickedFile, RunBrief, RunDetail, StartBody, TaskDecision, TaskDetail } from "./types";
 
 /** Where the refresh token lives (Keychain or Keystore in the app, memory in tests). */
 export interface TokenVault {
@@ -64,28 +64,29 @@ export class XbpmClient {
     await this.vault.save(null);
   }
 
-  private async send(method: string, path: string, body: unknown, token: string): Promise<Response> {
+  private async send(method: string, path: string, body: unknown, token: string, form?: FormData): Promise<Response> {
     try {
       return await this.fetchFn(`${this.base}${path}`, {
         method,
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          // a form sets its own Content-Type with the boundary
+          ...(body === undefined || form ? {} : { "Content-Type": "application/json" }),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
       });
     } catch {
       throw new AppError("network", { server: new URL(this.base).host });
     }
   }
 
-  private async exec(method: string, path: string, body?: unknown): Promise<Response> {
-    let res = await this.send(method, path, body, await this.token());
+  private async exec(method: string, path: string, body?: unknown, form?: FormData): Promise<Response> {
+    let res = await this.send(method, path, body, await this.token(), form);
     if (res.status === 401) {
       // the access token was refused (consent taken back, password changed): one renewal decides
       this.access = null;
-      res = await this.send(method, path, body, await this.renew());
+      res = await this.send(method, path, body, await this.renew(), form);
       if (res.status === 401) {
         await this.forget();
         throw new AppError("signedOut");
@@ -100,8 +101,8 @@ export class XbpmClient {
     return res;
   }
 
-  async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const res = await this.exec(method, path, body);
+  async request<T>(method: string, path: string, body?: unknown, form?: FormData): Promise<T> {
+    const res = await this.exec(method, path, body, form);
     return (res.status === 204 ? undefined : await res.json()) as T;
   }
 
@@ -123,6 +124,76 @@ export class XbpmClient {
 
   async runs(limit = 20): Promise<RunBrief[]> {
     return (await this.request<{ items: RunBrief[] }>("GET", `/runs?limit=${limit}`)).items;
+  }
+
+  /** Open tasks the person decides in XBPM, newest first. */
+  async tasks(): Promise<OpenTask[]> {
+    return (await this.request<{ items: OpenTask[] }>("GET", "/tasks")).items;
+  }
+
+  /** One task with its content in Markdown (needs the tasks feature turned on in XBPM). */
+  task(id: string): Promise<TaskDetail> {
+    return this.request<TaskDetail>("GET", `/tasks/${encodeURIComponent(id)}`);
+  }
+
+  /** Approve, reject or answer a task. */
+  async decide(id: string, body: TaskDecision): Promise<void> {
+    await this.request<unknown>("POST", `/tasks/${encodeURIComponent(id)}/decision`, body);
+  }
+
+  /** A file for the prompt of a run or a chat (needs the files feature turned on in XBPM). */
+  upload(file: PickedFile): Promise<AttachmentRef> {
+    const form = new FormData();
+    // React Native reads the file itself from the `uri` of this object
+    form.append("file", { uri: file.uri, name: file.name, type: file.type || "application/octet-stream" } as unknown as Blob);
+    return this.request<AttachmentRef>("POST", "/files", undefined, form);
+  }
+
+  /** The address and the header to load an image of a task (`/api/ext/v1/files/<id>`) with the person's access. */
+  async imageSource(path: string): Promise<{ uri: string; headers: Record<string, string> } | null> {
+    const prefix = "/api/ext/v1";
+    if (!path.startsWith(`${prefix}/files/`)) return null;
+    return { uri: `${this.base}${path.slice(prefix.length)}`, headers: { Authorization: `Bearer ${await this.token()}` } };
+  }
+
+  // --- chats with agents (needs the agents feature turned on in XBPM) ---
+
+  /** Agents the person may chat with in the app, one page. */
+  agents(q: string, offset: number, limit = 30): Promise<Page<ChatAgent>> {
+    const query = new URLSearchParams({ q, offset: String(offset), limit: String(limit) });
+    return this.request<Page<ChatAgent>>("GET", `/agents?${query.toString()}`);
+  }
+
+  /** Chats of the person, with one agent or with all of them, newest first. */
+  chats(query: ChatQuery, limit = 30): Promise<Page<ChatBrief>> {
+    const params = new URLSearchParams({ q: query.q ?? "", offset: String(query.offset ?? 0), limit: String(limit) });
+    if (query.agentId) params.set("agent_id", query.agentId);
+    if (query.favorite) params.set("favorite", "true");
+    return this.request<Page<ChatBrief>>("GET", `/conversations?${params.toString()}`);
+  }
+
+  startChat(agentId: string): Promise<Chat> {
+    return this.request<Chat>("POST", `/agents/${encodeURIComponent(agentId)}/conversations`, {});
+  }
+
+  chat(id: string): Promise<Chat> {
+    return this.request<Chat>("GET", `/conversations/${encodeURIComponent(id)}`);
+  }
+
+  sendMessage(chatId: string, text: string, files: string[]): Promise<ChatMessage> {
+    return this.request<ChatMessage>("POST", `/conversations/${encodeURIComponent(chatId)}/messages`, { text, files });
+  }
+
+  async cancelChat(chatId: string): Promise<void> {
+    await this.request<unknown>("POST", `/conversations/${encodeURIComponent(chatId)}/cancel`, {});
+  }
+
+  updateChat(chatId: string, patch: { title?: string; favorite?: boolean }): Promise<ChatBrief> {
+    return this.request<ChatBrief>("PATCH", `/conversations/${encodeURIComponent(chatId)}`, patch);
+  }
+
+  async deleteChat(chatId: string): Promise<void> {
+    await this.request<void>("DELETE", `/conversations/${encodeURIComponent(chatId)}`);
   }
 
   /** Push notifications for this phone (needs the push feature turned on in XBPM). */

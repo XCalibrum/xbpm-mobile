@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "react-native";
+import { PushBridge } from "../components/PushBridge";
 import { useColors } from "../components/ui";
 import { useT } from "../lib/i18n";
 import { SessionProvider } from "../lib/session";
@@ -15,6 +16,7 @@ function Screens() {
       <Stack.Screen name="connect" options={{ headerShown: false }} />
       <Stack.Screen name="process/[id]" options={{ title: "" }} />
       <Stack.Screen name="run/[id]" options={{ title: "" }} />
+      <Stack.Screen name="task/[id]" options={{ title: "" }} />
     </Stack>
   );
 }
@@ -25,6 +27,7 @@ export default function RootLayout() {
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
       <SessionProvider>
         <StatusBar style={dark ? "light" : "dark"} />
+        <PushBridge />
         <Screens />
       </SessionProvider>
     </ThemeProvider>

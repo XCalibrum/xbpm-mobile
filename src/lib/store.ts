@@ -22,9 +22,11 @@ export interface Saved {
   lang: Lang | null;
   /** Process ids, most recently used first. */
   recent: string[];
+  /** Push notifications wanted on this phone (still needs XBPM to have them on and the person's permission). */
+  push: boolean;
 }
 
-export const EMPTY: Saved = { server: "", meta: null, lang: null, recent: [] };
+export const EMPTY: Saved = { server: "", meta: null, lang: null, recent: [], push: true };
 export const RECENT_MAX = 8;
 
 const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
@@ -58,6 +60,7 @@ export async function loadSaved(): Promise<Saved> {
       meta: data.meta ?? null,
       lang: data.lang === "pl" || data.lang === "en" ? data.lang : null,
       recent: Array.isArray(data.recent) ? data.recent.filter((x) => typeof x === "string").slice(0, RECENT_MAX) : [],
+      push: data.push !== false,
     };
   } catch {
     return EMPTY;

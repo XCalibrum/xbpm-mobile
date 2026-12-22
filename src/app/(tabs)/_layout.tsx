@@ -22,6 +22,15 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("tab.run"), tabBarIcon: ({ color }) => <Icon name="prompt" color={color} /> }} />
+      <Tabs.Screen
+        name="tasks"
+        options={{
+          title: t("tab.tasks"),
+          href: session.features.tasks ? undefined : null,
+          tabBarBadge: session.tasks?.length ? session.tasks.length : undefined,
+          tabBarIcon: ({ color }) => <Icon name="tasks" color={color} />,
+        }}
+      />
       <Tabs.Screen name="history" options={{ title: t("tab.history"), tabBarIcon: ({ color }) => <Icon name="history" color={color} /> }} />
       <Tabs.Screen name="settings" options={{ title: t("tab.settings"), tabBarIcon: ({ color }) => <Icon name="settings" color={color} /> }} />
     </Tabs>
