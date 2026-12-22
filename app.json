@@ -2,7 +2,7 @@
   "expo": {
     "name": "XBPM",
     "slug": "xbpm-mobile",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "pl.calibrum.xbpm",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

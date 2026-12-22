@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import type { Theme } from "../lib/types";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useColorScheme, type TextInputProps, type TextStyle, View } from "react-native";
 
 /** Colors of XBPM (deep sea blue with a warm octopus accent), light and dark. */
@@ -26,8 +27,18 @@ const DARK: typeof LIGHT = {
 };
 export type Palette = typeof LIGHT;
 
+/** The look picked in Settings (Session provides it). */
+export const ThemeContext = createContext<Theme>("auto");
+
+/** Dark or light: the picked look, or the phone's when the person left it on auto. */
+export function useDark(): boolean {
+  const system = useColorScheme();
+  const picked = useContext(ThemeContext);
+  return picked === "auto" ? system === "dark" : picked === "dark";
+}
+
 export function useColors(): Palette {
-  return useColorScheme() === "dark" ? DARK : LIGHT;
+  return useDark() ? DARK : LIGHT;
 }
 
 export function Button({ label, onPress, busy, kind = "primary", disabled }: { label: string; onPress: () => void; busy?: boolean; kind?: "primary" | "plain" | "danger"; disabled?: boolean }) {

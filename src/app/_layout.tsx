@@ -2,10 +2,9 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { ShareIntentProvider } from "expo-share-intent";
 import { StatusBar } from "expo-status-bar";
-import { useColorScheme } from "react-native";
 import { PushBridge } from "../components/PushBridge";
 import { ShareBridge } from "../components/ShareBridge";
-import { useColors } from "../components/ui";
+import { useColors, useDark } from "../components/ui";
 import { useT } from "../lib/i18n";
 import { SessionProvider } from "../lib/session";
 
@@ -26,18 +25,25 @@ function Screens() {
   );
 }
 
+/** Inside the session, so the look picked in Settings applies to the navigation theme and the status bar too. */
+function Themed() {
+  const dark = useDark();
+  return (
+    <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+      <StatusBar style={dark ? "light" : "dark"} />
+      <PushBridge />
+      <ShareBridge />
+      <Screens />
+    </ThemeProvider>
+  );
+}
+
 export default function RootLayout() {
-  const dark = useColorScheme() === "dark";
   return (
     <ShareIntentProvider>
-      <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
-        <SessionProvider>
-          <StatusBar style={dark ? "light" : "dark"} />
-          <PushBridge />
-          <ShareBridge />
-          <Screens />
-        </SessionProvider>
-      </ThemeProvider>
+      <SessionProvider>
+        <Themed />
+      </SessionProvider>
     </ShareIntentProvider>
   );
 }

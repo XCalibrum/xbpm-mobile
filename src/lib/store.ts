@@ -2,7 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import type { TokenVault } from "./client";
 import type { Metadata } from "./oauth";
-import type { Lang } from "./types";
+import type { Lang, Theme } from "./types";
 
 /**
  * What the app keeps on the phone. The refresh token goes to the Keychain (iOS) or the Keystore (Android), readable
@@ -22,11 +22,13 @@ export interface Saved {
   lang: Lang | null;
   /** Process ids, most recently used first. */
   recent: string[];
+  /** Look picked by hand, `auto` = like the phone. */
+  theme: Theme;
   /** Push notifications wanted on this phone (still needs XBPM to have them on and the person's permission). */
   push: boolean;
 }
 
-export const EMPTY: Saved = { server: "", meta: null, lang: null, recent: [], push: true };
+export const EMPTY: Saved = { server: "", meta: null, lang: null, recent: [], theme: "auto", push: true };
 export const RECENT_MAX = 8;
 
 const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
@@ -60,6 +62,7 @@ export async function loadSaved(): Promise<Saved> {
       meta: data.meta ?? null,
       lang: data.lang === "pl" || data.lang === "en" ? data.lang : null,
       recent: Array.isArray(data.recent) ? data.recent.filter((x) => typeof x === "string").slice(0, RECENT_MAX) : [],
+      theme: data.theme === "light" || data.theme === "dark" ? data.theme : "auto",
       push: data.push !== false,
     };
   } catch {

@@ -8,7 +8,8 @@ import { LangContext, langOf } from "./i18n";
 import { discover, login, type Metadata, type OpenAuth } from "./oauth";
 import { normalizeServer, serverCandidates } from "./server";
 import { EMPTY, loadSaved, storeSaved, vault, withRecent, type Saved } from "./store";
-import { NO_FEATURES, type Account, type Features, type Lang, type OpenTask } from "./types";
+import { ThemeContext } from "../components/ui";
+import { NO_FEATURES, type Account, type Features, type Lang, type OpenTask, type Theme } from "./types";
 
 export interface Session {
   /** Saved settings were read (until then the app shows nothing). */
@@ -28,6 +29,7 @@ export interface Session {
   touchRecent(processId: string): void;
   setLang(lang: Lang | null): void;
   setPush(on: boolean): void;
+  setTheme(theme: Theme): void;
 }
 
 /** How often the open tasks are read while the app is in front. */
@@ -159,15 +161,18 @@ export function SessionProvider({ children, openAuth = systemOpenAuth }: { child
   const touchRecent = useCallback((id: string) => save({ ...saved, recent: withRecent(saved.recent, id) }), [save, saved]);
   const setLang = useCallback((lang: Lang | null) => save({ ...saved, lang }), [save, saved]);
 
+  const setTheme = useCallback((theme: Theme) => save({ ...saved, theme }), [save, saved]);
   const setPush = useCallback((on: boolean) => save({ ...saved, push: on }), [save, saved]);
 
   const lang: Lang = saved.lang ?? langOf(getLocales()[0]?.languageTag);
   const features = useMemo<Features>(() => ({ ...NO_FEATURES, ...(account?.features ?? {}) }), [account]);
 
-  const value: Session = { ready, saved, client, account, features, tasks: client && tasksOn ? tasks : null, lang, connect, signOut, refreshAccount, refreshTasks, touchRecent, setLang, setPush };
+  const value: Session = { ready, saved, client, account, features, tasks: client && tasksOn ? tasks : null, lang, connect, signOut, refreshAccount, refreshTasks, touchRecent, setLang, setPush, setTheme };
   return (
     <SessionContext.Provider value={value}>
-      <LangContext.Provider value={lang}>{children}</LangContext.Provider>
+      <LangContext.Provider value={lang}>
+        <ThemeContext.Provider value={saved.theme}>{children}</ThemeContext.Provider>
+      </LangContext.Provider>
     </SessionContext.Provider>
   );
 }

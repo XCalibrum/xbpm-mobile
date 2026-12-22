@@ -7,12 +7,18 @@ import { Button, Muted, Problem, useColors } from "../../components/ui";
 import { errorText, useT, type Key } from "../../lib/i18n";
 import { disablePush, enablePush, pushPermission, pushSupport, type PushState } from "../../lib/push";
 import { useSession } from "../../lib/session";
-import type { Lang } from "../../lib/types";
+import type { Lang, Theme } from "../../lib/types";
 
 const LANGS: { value: Lang | null; key?: Key; label?: string }[] = [
   { value: null, key: "settings.lang.auto" },
   { value: "pl", label: "Polski" },
   { value: "en", label: "English" },
+];
+
+const THEMES: { value: Theme; key: Key }[] = [
+  { value: "auto", key: "settings.theme.auto" },
+  { value: "light", key: "settings.theme.light" },
+  { value: "dark", key: "settings.theme.dark" },
 ];
 
 const FEATURES = ["tasks", "files", "agents", "push"] as const;
@@ -119,6 +125,25 @@ export default function Settings() {
                   style={[styles.chip, { borderColor: picked ? c.accent : c.border, backgroundColor: picked ? c.accent : c.card }]}
                 >
                   <Text style={{ color: picked ? c.accentText : c.text }}>{l.key ? t(l.key) : l.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>,
+        )}
+        {section(
+          t("settings.theme"),
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {THEMES.map((th) => {
+              const picked = session.saved.theme === th.value;
+              return (
+                <Pressable
+                  key={th.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: picked }}
+                  onPress={() => session.setTheme(th.value)}
+                  style={[styles.chip, { borderColor: picked ? c.accent : c.border, backgroundColor: picked ? c.accent : c.card }]}
+                >
+                  <Text style={{ color: picked ? c.accentText : c.text }}>{t(th.key)}</Text>
                 </Pressable>
               );
             })}

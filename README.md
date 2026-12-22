@@ -19,22 +19,40 @@ copy it or share it to another app. The app is the phone companion of
    opens a small form (text, numbers, dates, yes or no, choices).
 4. The octopus works until the run ends, then shows the result with *Copy*, *Share* and *Open in XBPM*.
 5. *History* lists your latest runs, from XBPM and from the apps. *Settings* shows the account, what the
-   administrator turned on, the language and *Sign out* (XBPM forgets the refresh token).
+   administrator turned on, notifications, the language, the look (light, dark or like the phone) and *Sign out*
+   (XBPM forgets the refresh token).
 
 The app talks only to your XBPM server, through the public API `/api/ext/v1`. No telemetry.
 
-### Coming next
+### Tasks, chats, files and sharing
 
-Tasks (approve, reject, answer), push notifications, chats with agents, photos and files in the prompt, and the
-system *Share* menu (send text, a link or a photo from any app to XBPM). The XBPM server side of these is ready
-(see the switches in External apps, Phone).
+Each of these is turned on by the administrator in XBPM (Settings, System, External apps, Phone) and shows up in the
+app only when it is on.
+
+- **Tasks**: approvals, questions from agents and forms waiting for you. Open one to read its content (Markdown with
+  tables, links and pictures), fill in the form and approve, reject, answer or tick it off. The tab shows the number
+  of open tasks, and so does the app icon.
+- **Agents**: search the agents made available on the phone and chat. The answer arrives as it is complete (the
+  phone checks the chat every moment). *Stop* cancels an answer, a star keeps a chat, the history has search and
+  pages. Chats are the same ones as in XBPM.
+- **Photos and files**: add a photo from the camera, a picture from the gallery or a file to a prompt, a process form
+  or a chat. Files go to XBPM as soon as they are added (10 MB and 10 files at most). The microphone is never used.
+- **Share to XBPM**: in any app choose *Share*, then XBPM. The text or link becomes the prompt, pictures and PDFs
+  become attachments. Pick the process and run it.
+- **QR code**: in XBPM, My settings, Connected apps, *Show a QR code for the phone*. In the app choose *Scan a QR
+  code* instead of typing the address.
+
+The tasks, the chats and the markdown are drawn with native components. Text from agents is never shown as HTML:
+raw HTML appears as plain text, a link opens only as http, https, mailto or tel, and a picture loads only from your
+XBPM or from an https address.
 
 ### Push notifications
 
 When the administrator turns on *Push notifications*, the XBPM server sends a short message (the task title or the
 process name) to the [Expo Push service](https://docs.expo.dev/push-notifications/overview/), which passes it to
 Apple (APNs) or Google (FCM). No store keys are needed on the XBPM server. The server must reach
-`https://exp.host`. Without push the app checks for changes while it is open.
+`https://exp.host`. Without push the app checks for changes every 30 seconds while it is open. Push needs an Expo project id in
+`app.json` (`extra.eas.projectId`, created by `eas init`). Without it the app says so in Settings and works without push.
 
 ## For IT
 
@@ -87,6 +105,9 @@ wynik: kopiujesz go albo udostępniasz do innej aplikacji. To telefoniczny odpow
    hasła, trzyma tylko token odświeżający w Keychain (iOS) albo Keystore (Android).
 3. Wpisujesz polecenie i dotykasz procesu. Proces z dodatkowymi polami otwiera mały formularz.
 4. Wynik kopiujesz, udostępniasz albo otwierasz w XBPM. Historia pokazuje ostatnie przebiegi.
+5. Gdy administrator włączy: zadania do zatwierdzenia i odpowiedzi (z liczbą na ikonie), rozmowy z agentami,
+   zdjęcia i pliki w poleceniu, menu *Udostępnij* z innych aplikacji (tekst, link, obraz, PDF) oraz kod QR z adresem
+   serwera (XBPM, Moje ustawienia, Połączone aplikacje).
 
 Powiadomienia push (gdy administrator je włączy) idą przez usługę Expo do Apple i Google. Serwer wysyła tylko tytuł
 zadania albo nazwę procesu. Dostęp telefonu odbierasz w XBPM, Moje ustawienia, Połączone aplikacje.

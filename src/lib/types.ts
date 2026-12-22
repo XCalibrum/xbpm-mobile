@@ -2,6 +2,9 @@
 
 export type Lang = "pl" | "en";
 
+/** The look of the app: like the phone, or light, or dark. */
+export type Theme = "auto" | "light" | "dark";
+
 /** What the XBPM administrator turned on for the phone app (Settings, System, External apps, Phone). */
 export interface Features {
   tasks: boolean;

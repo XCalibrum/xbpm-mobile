@@ -1,6 +1,6 @@
 {
   "name": "xbpm-mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "XBPM in your pocket: type a prompt or share text from any app, run an XBPM process, get tasks and notifications, chat with agents.",
   "license": "Apache-2.0",
   "author": "Calibrum",

@@ -153,6 +153,10 @@ const pl = {
   "connect.scanClose": "Zamknij",
   "error.attachDenied": "Brak zgody na aparat albo galerię. Zmienisz to w ustawieniach telefonu.",
   "attach.tooBig": "Plik {name} jest za duży (najwyżej 10 MB).",
+  "settings.theme": "Wygląd",
+  "settings.theme.auto": "Jak w telefonie",
+  "settings.theme.light": "Jasny",
+  "settings.theme.dark": "Ciemny",
 } as const;
 
 export type Key = keyof typeof pl;
@@ -308,6 +312,10 @@ const en: Record<Key, string> = {
   "connect.scanClose": "Close",
   "error.attachDenied": "No permission for the camera or the gallery. Change it in the phone settings.",
   "attach.tooBig": "{name} is too big (10 MB at most).",
+  "settings.theme": "Appearance",
+  "settings.theme.auto": "Like the phone",
+  "settings.theme.light": "Light",
+  "settings.theme.dark": "Dark",
 };
 
 const TABLES: Record<Lang, Record<Key, string>> = { pl, en };
