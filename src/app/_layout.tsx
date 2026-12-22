@@ -17,6 +17,8 @@ function Screens() {
       <Stack.Screen name="process/[id]" options={{ title: "" }} />
       <Stack.Screen name="run/[id]" options={{ title: "" }} />
       <Stack.Screen name="task/[id]" options={{ title: "" }} />
+      <Stack.Screen name="chat/[id]" options={{ title: "" }} />
+      <Stack.Screen name="chats" options={{ title: "" }} />
     </Stack>
   );
 }

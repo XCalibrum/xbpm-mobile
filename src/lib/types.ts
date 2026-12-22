@@ -218,3 +218,6 @@ export interface ChatQuery {
   favorite?: boolean;
   offset?: number;
 }
+
+/** Statuses after which a message of a chat (or a run) is final. */
+export const TERMINAL: ReadonlySet<string> = new Set(["succeeded", "failed", "cancelled"]);
