@@ -151,6 +151,8 @@ const pl = {
   "connect.scanBad": "To nie jest kod XBPM.",
   "connect.scanDenied": "Brak zgody na aparat. Wpisz adres ręcznie.",
   "connect.scanClose": "Zamknij",
+  "error.attachDenied": "Brak zgody na aparat albo galerię. Zmienisz to w ustawieniach telefonu.",
+  "attach.tooBig": "Plik {name} jest za duży (najwyżej 10 MB).",
 } as const;
 
 export type Key = keyof typeof pl;
@@ -304,6 +306,8 @@ const en: Record<Key, string> = {
   "connect.scanBad": "This is not an XBPM code.",
   "connect.scanDenied": "No permission for the camera. Type the address instead.",
   "connect.scanClose": "Close",
+  "error.attachDenied": "No permission for the camera or the gallery. Change it in the phone settings.",
+  "attach.tooBig": "{name} is too big (10 MB at most).",
 };
 
 const TABLES: Record<Lang, Record<Key, string>> = { pl, en };

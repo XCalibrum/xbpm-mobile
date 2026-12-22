@@ -1,4 +1,4 @@
-import { Redirect } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,7 +12,12 @@ export default function Connect() {
   const t = useT();
   const c = useColors();
   const session = useSession();
-  const [server, setServer] = useState(session.saved.server);
+  const router = useRouter();
+  const params = useLocalSearchParams<{ server?: string }>();
+  // a typed address wins, then the one a QR code gave, then the one used last time
+  const [typed, setTyped] = useState<string | null>(null);
+  const server = typed ?? params.server ?? session.saved.server;
+  const setServer = setTyped;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
@@ -53,6 +58,7 @@ export default function Connect() {
           <Muted>{t("connect.help")}</Muted>
           <Problem text={problem} />
           <Button label={busy ? t("connect.working") : t("connect.signin")} busy={busy} disabled={!server.trim()} onPress={() => void signIn()} />
+          <Button kind="plain" label={t("connect.scan")} disabled={busy} onPress={() => router.push("/scan")} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

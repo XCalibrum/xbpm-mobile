@@ -67,3 +67,13 @@ export function isRunLink(raw: string, authorizeEndpoint: string): boolean {
     return false;
   }
 }
+
+/**
+ * The address in a QR code of XBPM (My settings, Connected apps): a plain http(s) address and nothing else.
+ * Text, a contact card or a link to another scheme is refused.
+ */
+export function parseServerCode(data: string): string | null {
+  const text = data.trim();
+  if (!/^https?:\/\/\S+$/i.test(text)) return null;
+  return normalizeServer(text);
+}

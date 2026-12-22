@@ -1,13 +1,16 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AttachmentBar } from "../../components/AttachmentBar";
 import { Markdown } from "../../components/Markdown";
 import { Octopus } from "../../components/Octopus";
 import { Button, Input, Muted, Problem, useColors } from "../../components/ui";
+import { createAttachmentStore, readyIds, uploading } from "../../lib/attachments";
 import { CHAT_POLL_MS, isAnswering, withMessage } from "../../lib/chats";
 import { errorText, useT } from "../../lib/i18n";
 import { useSession } from "../../lib/session";
+import { useAttachments } from "../../lib/useAttachments";
 import type { Chat } from "../../lib/types";
 
 /** A chat with an agent. The answer does not stream on the phone, so the chat is read again until it is complete. */
@@ -15,12 +18,15 @@ export default function ChatView() {
   const t = useT();
   const c = useColors();
   const router = useRouter();
-  const { client } = useSession();
+  const { client, features } = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [chat, setChat] = useState<Chat | null>(null);
   const [text, setText] = useState("");
   const [problem, setProblem] = useState("");
   const [sending, setSending] = useState(false);
+  // files of this chat only (the prompt of a process has its own)
+  const store = useMemo(() => createAttachmentStore(), []);
+  const files = useAttachments(store);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const read = useCallback(async () => {
@@ -58,12 +64,13 @@ export default function ChatView() {
 
   const send = async () => {
     const body = text.trim();
-    if (!client || !chat || !body || sending || answering) return;
+    if (!client || !chat || !body || sending || answering || uploading(files.items)) return;
     setSending(true);
     setProblem("");
     try {
-      const message = await client.sendMessage(chat.id, body, []);
+      const message = await client.sendMessage(chat.id, body, readyIds(files.items));
       setText("");
+      files.clear();
       setChat((old) => (old ? withMessage(old, message) : old));
     } catch (err) {
       setProblem(errorText(t, err));
@@ -154,6 +161,7 @@ export default function ChatView() {
         </ScrollView>
         <View style={[styles.composer, { borderTopColor: c.border, backgroundColor: c.bg }]}>
           <Problem text={problem} />
+          {chat?.can_attach && features.files ? <AttachmentBar items={files.items} onAdd={(f) => void files.add(f)} onRemove={files.remove} problem={files.problem} /> : null}
           <Input placeholder={t("chat.placeholder", { name: chat?.agent_name ?? "" })} value={text} onChangeText={setText} multiline style={styles.compose} />
           {answering ? <Button kind="danger" label={t("chat.stop")} onPress={() => void stop()} /> : <Button label={t("chat.send")} busy={sending} disabled={!text.trim() || !chat} onPress={() => void send()} />}
         </View>

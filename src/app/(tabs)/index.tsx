@@ -2,7 +2,10 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AttachmentBar } from "../../components/AttachmentBar";
 import { Button, Input, Muted, Problem, useColors } from "../../components/ui";
+import { promptFiles, readyIds, takeShared, uploading } from "../../lib/attachments";
+import { useAttachments } from "../../lib/useAttachments";
 import { getDraft, setDraft } from "../../lib/draft";
 import { errorText, useT } from "../../lib/i18n";
 import { cleanValues, firstMissing, initial, initialValues, matches, missingRequired, ordered, tint } from "../../lib/processes";
@@ -21,6 +24,7 @@ export default function RunTab() {
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState("");
+  const files = useAttachments(promptFiles);
 
   const load = useCallback(async () => {
     if (!session.client) return;
@@ -41,7 +45,11 @@ export default function RunTab() {
     useCallback(() => {
       setText(getDraft());
       void load();
-    }, [load]),
+      // text and pictures shared from another app arrive here
+      const shared = takeShared();
+      if (shared.length && session.features.files) void files.add(shared);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [load, session.features.files]),
   );
 
   const shown = useMemo(() => ordered((items ?? []).filter((p) => matches(p, query)), session.saved.recent), [items, query, session.saved.recent]);
@@ -63,12 +71,15 @@ export default function RunTab() {
       setProblem(t("form.required", { label: missing.label }));
       return;
     }
+    if (uploading(files.items)) return;
     setBusy(process.id);
     setProblem("");
     try {
-      const run = await session.client.start({ process_id: process.id, text, values: cleanValues(process, values) });
+      const ids = readyIds(files.items);
+      const run = await session.client.start({ process_id: process.id, text, values: cleanValues(process, values), ...(ids.length ? { files: ids } : {}) });
       session.touchRecent(process.id);
       change("");
+      files.clear();
       router.push({ pathname: "/run/[id]", params: { id: run.id, name: process.name } });
     } catch (err) {
       setProblem(errorText(t, err));
@@ -80,6 +91,7 @@ export default function RunTab() {
   const header = (
     <View style={styles.header}>
       <Input label={t("run.prompt")} placeholder={t("run.placeholder")} value={text} onChangeText={change} multiline />
+      {session.features.files ? <AttachmentBar items={files.items} onAdd={(f) => void files.add(f)} onRemove={files.remove} problem={files.problem} /> : null}
       <Input placeholder={t("run.search")} value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" />
       <Problem text={problem} />
       {problem && !items ? <Button kind="plain" label={t("common.retry")} onPress={() => void load()} /> : null}

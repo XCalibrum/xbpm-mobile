@@ -1,12 +1,15 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
+import { AttachmentBar } from "../../components/AttachmentBar";
 import { FieldInput } from "../../components/FieldInput";
 import { Button, Input, Muted, Problem, useColors } from "../../components/ui";
+import { promptFiles, readyIds, uploading } from "../../lib/attachments";
 import { getDraft, setDraft } from "../../lib/draft";
 import { errorText, useT } from "../../lib/i18n";
 import { cleanValues, firstMissing, formFields, initialValues } from "../../lib/processes";
 import { useSession } from "../../lib/session";
+import { useAttachments } from "../../lib/useAttachments";
 import type { ChannelProcess } from "../../lib/types";
 
 function promptLabel(process: ChannelProcess, fallback: string): string {
@@ -27,6 +30,7 @@ export default function ProcessForm() {
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const files = useAttachments(promptFiles);
 
   useEffect(() => {
     if (!session.client) return;
@@ -48,12 +52,15 @@ export default function ProcessForm() {
       setProblem(t("form.required", { label: missing.label }));
       return;
     }
+    if (uploading(files.items)) return;
     setBusy(true);
     setProblem("");
     try {
-      const run = await session.client.start({ process_id: process.id, text, values: cleanValues(process, values) });
+      const ids = readyIds(files.items);
+      const run = await session.client.start({ process_id: process.id, text, values: cleanValues(process, values), ...(ids.length ? { files: ids } : {}) });
       session.touchRecent(process.id);
       setDraft("");
+      files.clear();
       router.replace({ pathname: "/run/[id]", params: { id: run.id, name: process.name } });
     } catch (err) {
       setProblem(errorText(t, err));
@@ -79,6 +86,7 @@ export default function ProcessForm() {
               }}
               multiline
             />
+            {session.features.files ? <AttachmentBar items={files.items} onAdd={(f) => void files.add(f)} onRemove={files.remove} problem={files.problem} /> : null}
             {formFields(process).map((f) => (
               <FieldInput key={f.key} field={f} value={values[f.key]} onChange={(v) => setValues((old) => ({ ...old, [f.key]: v }))} />
             ))}

@@ -39,6 +39,34 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#0b6e99"
         }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsImageWithMaxCount": 5,
+            "NSExtensionActivationSupportsFileWithMaxCount": 5
+          },
+          "androidIntentFilters": ["text/*", "image/*", "application/pdf"],
+          "androidMultiIntentFilters": ["image/*"]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "XBPM attaches pictures you choose to your commands.",
+          "cameraPermission": "XBPM uses the camera to attach photos to your commands.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "XBPM uses the camera to read the QR code with your server address.",
+          "recordAudioAndroid": false
+        }
       ]
     ]
   }
