@@ -1,5 +1,4 @@
-import { useId } from "react";
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 
 /**
  * The XBPM octopus (the realistic one from the XBPM sign in screen, taken from XBPM Desktop). Moods: idle,
@@ -40,64 +39,32 @@ export function suckersAlong(d: string) {
   });
 }
 
-export function palette(hue = 14) {
-  const h = Math.round(((hue % 360) + 360) % 360);
-  return {
-    bodyTop: `hsl(${h}, 46%, 52%)`,
-    bodyBottom: `hsl(${h}, 42%, 28%)`,
-    armTop: `hsl(${h}, 44%, 46%)`,
-    armBottom: `hsl(${h}, 40%, 24%)`,
-    sucker: `hsl(${h}, 38%, 82%)`,
-    spot: `hsl(${h}, 44%, 18%)`,
-  };
-}
+/** Pencil drawing: a black graphite line on a paper sticker, no colour fills (the XBPM sea look). */
+const INK = "#2a2a30";
+const PAPER = "#fbf8f0";
 
-export function Octopus({ mood = "idle", hue = 14, size = 160 }: { mood?: Mood; hue?: number; size?: number }) {
-  const c = palette(hue);
-  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+export function Octopus({ mood = "idle", size = 160 }: { mood?: Mood; hue?: number; size?: number }) {
   const lid = mood === "happy" ? 6 : mood === "oops" ? -2 : 0;
   const eyeY = mood === "happy" ? -0.6 : 0;
   const limb = (d: string) => (
     <>
-      <Path d={d} fill="none" stroke={`url(#${id}-arm)`} strokeWidth={11} strokeLinecap="round" />
-      <G fill={c.sucker} stroke={c.spot} strokeWidth={0.6}>
+      <Path d={d} fill="none" stroke={INK} strokeOpacity={0.8} strokeWidth={12} strokeLinecap="round" />
+      <Path d={d} fill="none" stroke={PAPER} strokeWidth={9.6} strokeLinecap="round" />
+      <G fill="none" stroke={INK} strokeOpacity={0.6} strokeWidth={0.9}>
         {suckersAlong(d).map((s, k) => (
-          <Circle key={k} cx={s.x} cy={s.y} r={s.r} />
+          <Circle key={k} cx={s.x} cy={s.y} r={s.r * 0.9} />
         ))}
       </G>
     </>
   );
   return (
     <Svg viewBox="0 0 240 150" width={size} height={(size * 150) / 240} accessible={false}>
-      <Defs>
-        <LinearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={c.bodyTop} />
-          <Stop offset="1" stopColor={c.bodyBottom} />
-        </LinearGradient>
-        <LinearGradient id={`${id}-arm`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={c.armTop} />
-          <Stop offset="1" stopColor={c.armBottom} />
-        </LinearGradient>
-        <RadialGradient id={`${id}-iris`} cx="0.5" cy="0.45" r="0.6">
-          <Stop offset="0" stopColor="#f3d27a" />
-          <Stop offset="0.7" stopColor="#c98a2c" />
-          <Stop offset="1" stopColor="#6e3f12" />
-        </RadialGradient>
-        <RadialGradient id={`${id}-shine`} cx="0.35" cy="0.25" r="0.5">
-          <Stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-          <Stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
       <G>
         {ARMS.map((d, i) => (
-          <G
-            key={i}
-          >
-            {limb(d)}
-          </G>
+          <G key={i}>{limb(d)}</G>
         ))}
         <G>
-          <Path d={HEAD} fill={`url(#${id}-body)`} stroke={c.spot} strokeOpacity={0.35} strokeWidth={1} />
+          <Path d={HEAD} fill={PAPER} stroke={INK} strokeOpacity={0.8} strokeWidth={1.8} strokeLinejoin="round" />
           {MOTTLES.map(([x, y, r, light]) => (
             <Ellipse
               key={`${x}-${y}`}
@@ -106,30 +73,30 @@ export function Octopus({ mood = "idle", hue = 14, size = 160 }: { mood?: Mood; 
               rx={r * 1.25}
               ry={r * 0.8}
               transform={`rotate(${((x * 7) % 60) - 30} ${x} ${y})`}
-              fill={light ? "hsl(24, 50%, 70%)" : c.spot}
-              opacity={light ? 0.28 : 0.34}
+              fill="none"
+              stroke={INK}
+              strokeWidth={0.8}
+              opacity={light ? 0.25 : 0.4}
             />
           ))}
-          <Path d={HEAD} fill={`url(#${id}-shine)`} />
           <G>
             {[104, 136].map((cx) => (
               <G key={cx}>
-                <Ellipse cx={cx} cy={64} rx={13} ry={11.5} fill={c.bodyBottom} opacity={0.55} />
-                <Ellipse cx={cx} cy={64} rx={11} ry={10} fill={`url(#${id}-iris)`} />
+                <Ellipse cx={cx} cy={64} rx={11.5} ry={10.5} fill={PAPER} stroke={INK} strokeOpacity={0.8} strokeWidth={1.4} />
                 <G transform={`translate(0 ${eyeY})`}>
-                  <Rect x={cx - 8.5} y={61.4} width={17} height={5.2} rx={2.6} fill="#120a05" />
-                  <Circle cx={cx + 3} cy={60.5} r={1.8} fill="#fff" opacity={0.85} />
+                  <Rect x={cx - 8.5} y={61.4} width={17} height={5.2} rx={2.6} fill="none" stroke={INK} strokeWidth={1.3} />
+                  <Circle cx={cx + 1} cy={64} r={2.2} fill={INK} opacity={0.85} />
                 </G>
                 <Path
                   d={`M ${cx - 13.5} 64 C ${cx - 11} ${47.5 + lid}, ${cx + 11} ${47.5 + lid}, ${cx + 13.5} 64 L ${cx + 13.5} 50 L ${cx - 13.5} 50 Z`}
-                  fill={c.bodyTop}
+                  fill={PAPER}
                 />
                 <Path
                   d={`M ${cx - 12} ${64 - (11 - lid) * 0.6} C ${cx - 8} ${49 + lid}, ${cx + 8} ${49 + lid}, ${cx + 12} ${64 - (11 - lid) * 0.6}`}
                   fill="none"
-                  stroke={c.spot}
-                  strokeOpacity={0.5}
-                  strokeWidth={1.2}
+                  stroke={INK}
+                  strokeOpacity={0.7}
+                  strokeWidth={1.3}
                 />
               </G>
             ))}
