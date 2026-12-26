@@ -1,6 +1,6 @@
 import { AppError, serverMessage } from "./errors";
 import { apiBase, refresh, revoke, type FetchFn, type Metadata, type Tokens } from "./oauth";
-import type { Account, AttachmentRef, ChannelProcess, Chat, ChatAgent, ChatBrief, ChatMessage, ChatQuery, OpenTask, Page, PickedFile, RunBrief, RunDetail, StartBody, TaskDecision, TaskDetail } from "./types";
+import type { Account, AttachmentRef, ChannelProcess, Chat, ChatAgent, ChatBrief, ChatMessage, ChatQuery, OpenTask, Page, PickedFile, RunBrief, RunDetail, StartBody, TaskClaim, TaskDecision, TaskDetail } from "./types";
 
 /** Where the refresh token lives (Keychain or Keystore in the app, memory in tests). */
 export interface TokenVault {
@@ -95,7 +95,7 @@ export class XbpmClient {
     if (!res.ok) {
       const err = await serverMessage(res);
       if (res.status === 403 && err?.code === "ext.scope") throw new AppError("scope");
-      if (err?.message) throw new AppError("server.message", { message: err.message });
+      if (err?.message) throw new AppError("server.message", { message: err.message, ...(err.code ? { code: err.code } : {}) });
       throw new AppError("http", { status: String(res.status) });
     }
     return res;
@@ -139,6 +139,17 @@ export class XbpmClient {
   /** Approve, reject or answer a task. */
   async decide(id: string, body: TaskDecision): Promise<void> {
     await this.request<unknown>("POST", `/tasks/${encodeURIComponent(id)}/decision`, body);
+  }
+
+  /** "I'll take it". Calling it again keeps the task, `takeFrom` takes it over from that person. */
+  async claim(id: string, takeFrom?: string): Promise<TaskClaim | null> {
+    const body = takeFrom ? { take_from: takeFrom } : {};
+    return (await this.request<{ claim: TaskClaim | null }>("POST", `/tasks/${encodeURIComponent(id)}/claim`, body)).claim;
+  }
+
+  /** Gives the task back (only one's own). */
+  async release(id: string): Promise<TaskClaim | null> {
+    return (await this.request<{ claim: TaskClaim | null }>("DELETE", `/tasks/${encodeURIComponent(id)}/claim`)).claim;
   }
 
   /** A file for the prompt of a run or a chat (needs the files feature turned on in XBPM). */

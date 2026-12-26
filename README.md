@@ -31,7 +31,8 @@ app only when it is on.
 
 - **Tasks**: approvals, questions from agents and forms waiting for you. Open one to read its content (Markdown with
   tables, links and pictures), fill in the form and approve, reject, answer or tick it off. The tab shows the number
-  of open tasks, and so does the app icon.
+  of open tasks, and so does the app icon. In a team, *I'll take it* tells the others who works on a task, the list
+  shows who has it, and it can be released or taken over (it lapses after 30 minutes without activity).
 - **Agents**: search the agents made available on the phone and chat. The answer arrives as it is complete (the
   phone checks the chat every moment). *Stop* cancels an answer, a star keeps a chat, the history has search and
   pages. Chats are the same ones as in XBPM.
@@ -108,6 +109,8 @@ wynik: kopiujesz go albo udostępniasz do innej aplikacji. To telefoniczny odpow
 5. Gdy administrator włączy: zadania do zatwierdzenia i odpowiedzi (z liczbą na ikonie), rozmowy z agentami,
    zdjęcia i pliki w poleceniu, menu *Udostępnij* z innych aplikacji (tekst, link, obraz, PDF) oraz kod QR z adresem
    serwera (XBPM, Moje ustawienia, Połączone aplikacje).
+6. Gdy zadanie może wziąć kilka osób, *Biorę to* pokazuje innym, kto nad nim pracuje. Widać to też na liście, a
+   zadanie można oddać albo przejąć (samo się zwalnia po 30 minutach bez aktywności).
 
 Powiadomienia push (gdy administrator je włączy) idą przez usługę Expo do Apple i Google. Serwer wysyła tylko tytuł
 zadania albo nazwę procesu. Dostęp telefonu odbierasz w XBPM, Moje ustawienia, Połączone aplikacje.

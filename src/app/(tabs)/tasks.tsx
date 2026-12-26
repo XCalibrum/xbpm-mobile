@@ -2,7 +2,9 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { claimText } from "../../components/ClaimBar";
 import { Button, Muted, useColors } from "../../components/ui";
+import { CLAIM_BEAT_MS } from "../../lib/claims";
 import { when } from "../../lib/format";
 import { useT, type Key } from "../../lib/i18n";
 import { useSession } from "../../lib/session";
@@ -37,6 +39,16 @@ export default function TasksTab() {
   );
 
   const items = session.tasks;
+  // who took what changes without new tasks, so the open list asks again now and then
+  const claims = Boolean(items?.some((task) => task.claim !== undefined));
+  useFocusEffect(
+    useCallback(() => {
+      if (!claims) return;
+      const timer = setInterval(() => void session.refreshTasks(), CLAIM_BEAT_MS);
+      return () => clearInterval(timer);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [claims, session.refreshTasks]),
+  );
   return (
     <SafeAreaView edges={["top"]} style={[styles.fill, { backgroundColor: c.bg }]}>
       <FlatList
@@ -61,6 +73,7 @@ export default function TasksTab() {
                 <Muted>{item.summary.length > 140 ? `${item.summary.slice(0, 140)}…` : item.summary}</Muted>
               ) : null}
               <Muted>{[item.process_name, kindLabel(t, item.kind), when(item.created_at, session.lang)].filter(Boolean).join(" · ")}</Muted>
+              {item.claim ? <Muted>{claimText(t, item.claim, session.lang)}</Muted> : null}
             </View>
           </Pressable>
         )}
