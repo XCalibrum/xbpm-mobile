@@ -6,7 +6,7 @@ import { XbpmClient, type TokenVault } from "../client";
 import type { TaskClaim, TaskDetail } from "../types";
 import { fakeFetch, json, META } from "../../test/helpers";
 
-const mockClient = { task: jest.fn(), claim: jest.fn(), release: jest.fn(), decide: jest.fn() };
+const mockClient = { task: jest.fn(), claim: jest.fn(), renewClaim: jest.fn(), release: jest.fn(), speak: jest.fn(), decide: jest.fn() };
 const mockSession = { client: mockClient, lang: "pl", saved: { meta: null }, refreshTasks: jest.fn(async () => []) };
 jest.mock("../session", () => ({ useSession: () => mockSession }));
 jest.mock("expo-router", () => ({ Stack: { Screen: () => null }, useRouter: () => ({ back: jest.fn() }), useLocalSearchParams: () => ({ id: "t1" }) }));
@@ -48,6 +48,7 @@ jest.setTimeout(20_000);
 beforeEach(() => {
   jest.resetAllMocks();
   mockClient.claim.mockResolvedValue(null);
+  mockClient.renewClaim.mockResolvedValue(null);
 });
 afterEach(() => jest.useRealTimers());
 
@@ -106,6 +107,19 @@ describe("taking a task on the phone", () => {
     expect(screen.getByRole("button", { name: "Biorę to" })).toBeTruthy();
   });
 
+  it("keeps the claim with renew, which never takes a released task", async () => {
+    jest.useFakeTimers();
+    await open({ ...TASK, shared: true, claim: MINE });
+    await act(() => jest.advanceTimersByTimeAsync(CLAIM_BEAT_MS));
+    expect(mockClient.renewClaim).toHaveBeenCalledWith("t1");
+    expect(mockClient.claim).not.toHaveBeenCalled();
+  });
+
+  it("does not offer to take a task only one person can decide", async () => {
+    await open({ ...TASK, shared: false });
+    expect(screen.queryByRole("button", { name: "Biorę to" })).toBeNull();
+  });
+
   it("shows nothing about claims with an older XBPM", async () => {
     const old: TaskDetail = { ...TASK };
     delete old.claim;
@@ -136,6 +150,9 @@ describe("claim calls", () => {
       ["POST", url, '{"take_from":"u2"}'],
       ["DELETE", url, ""],
     ]);
+    client.speak("en");
+    await client.renewClaim("t 1");
+    expect(calls.at(-1)).toMatchObject({ method: "POST", url: `${url}/renew`, headers: { "Accept-Language": "en" } });
     refuse = true;
     await expect(client.claim("t 1")).rejects.toMatchObject({ code: "server.message", params: { code: "human.claimed" } });
   });

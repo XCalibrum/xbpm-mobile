@@ -50,8 +50,8 @@ export default function TaskView() {
     const before = current.current;
     if (!before || before.id !== next.id) return null;
     if (before.status === "open" && next.status !== "open") setGone(true);
-    const { claim, status, can_decide } = next;
-    setTask((t) => (t && t.id === next.id ? { ...t, claim, status, can_decide } : t));
+    const { claim, status, can_decide, shared } = next;
+    setTask((t) => (t && t.id === next.id ? { ...t, claim, status, can_decide, shared } : t));
     return next;
   }, [session.client, id]);
 
@@ -64,8 +64,11 @@ export default function TaskView() {
     const beat = async () => {
       if (!active()) return;
       const next = await refresh();
-      // taking it again keeps it, and only a claim that is still one's own is extended
-      if (next?.status === "open" && next.claim?.mine && Date.now() - touched.current < CLAIM_IDLE_MS) await session.client?.claim(next.id).catch(() => undefined);
+      // only a claim that is still one's own is extended
+      if (next?.status === "open" && next.claim?.mine && Date.now() - touched.current < CLAIM_IDLE_MS) {
+        // an older XBPM (no `shared`) has no renew: there taking it again keeps it
+        await (next.shared === undefined ? session.client?.claim(next.id) : session.client?.renewClaim(next.id))?.catch(() => undefined);
+      }
     };
     const back = AppState.addEventListener("change", (state) => {
       if (state === "active") void refresh();
@@ -159,7 +162,7 @@ export default function TaskView() {
             </Text>
             <Muted>{[task.process_name, kind, when(task.created_at, session.lang)].filter(Boolean).join(" · ")}</Muted>
             {open && !sent && task.claim !== undefined ? (
-              <ClaimBar claim={task.claim} canDecide={task.can_decide} busy={busy} lang={session.lang} onTake={(from) => void changeClaim("take", from)} onRelease={() => void changeClaim("release")} />
+              <ClaimBar claim={task.claim} canTake={task.can_decide && task.shared !== false} canDecide={task.can_decide} busy={busy} lang={session.lang} onTake={(from) => void changeClaim("take", from)} onRelease={() => void changeClaim("release")} />
             ) : null}
             {task.body ? <Markdown text={task.body} /> : null}
             {task.form && (open || gone) && !sent ? (

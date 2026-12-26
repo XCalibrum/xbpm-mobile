@@ -22,6 +22,8 @@ export function claimText(t: T, claim: TaskClaim, lang: Lang): string {
 interface Props {
   claim: TaskClaim | null;
   canDecide: boolean;
+  /** A free task is offered: the person decides it and is not the only one who can. */
+  canTake: boolean;
   busy: boolean;
   lang: Lang;
   /** `takeFrom` when the task is taken over from another person. */
@@ -30,12 +32,12 @@ interface Props {
 }
 
 /** "I'll take it" above an open task: who has it and since when, giving it back and taking it over after a question. */
-export function ClaimBar({ claim, canDecide, busy, lang, onTake, onRelease }: Props) {
+export function ClaimBar({ claim, canDecide, canTake, busy, lang, onTake, onRelease }: Props) {
   const t = useT();
   const c = useColors();
   // the question is about one holder: with another one it has to be asked again
   const [asked, setAsked] = useState<string | null>(null);
-  if (!claim && !canDecide) return null;
+  if (!claim && !canTake) return null;
   const asking = Boolean(claim && !claim.mine && asked === claim.user_id);
   return (
     <View style={[styles.bar, { borderColor: c.border, backgroundColor: c.card }]}>

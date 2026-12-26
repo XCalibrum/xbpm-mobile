@@ -165,6 +165,9 @@ export function SessionProvider({ children, openAuth = systemOpenAuth }: { child
   const setPush = useCallback((on: boolean) => save({ ...saved, push: on }), [save, saved]);
 
   const lang: Lang = saved.lang ?? langOf(getLocales()[0]?.languageTag);
+  useEffect(() => {
+    client?.speak(lang);
+  }, [client, lang]);
   const features = useMemo<Features>(() => ({ ...NO_FEATURES, ...(account?.features ?? {}) }), [account]);
 
   const value: Session = { ready, saved, client, account, features, tasks: client && tasksOn ? tasks : null, lang, connect, signOut, refreshAccount, refreshTasks, touchRecent, setLang, setPush, setTheme };
