@@ -20,6 +20,7 @@ function Screens() {
       <Stack.Screen name="task/[id]" options={{ title: "" }} />
       <Stack.Screen name="chat/[id]" options={{ title: "" }} />
       <Stack.Screen name="chats" options={{ title: "" }} />
+      <Stack.Screen name="pilot/[id]" options={{ title: "" }} />
       <Stack.Screen name="scan" options={{ title: "", presentation: "modal" }} />
     </Stack>
   );

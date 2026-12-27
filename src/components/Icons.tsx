@@ -12,6 +12,7 @@ const PATHS = {
     "m9 14 2 2 4-4",
   ],
   agents: ["M12 8V4H8", "M4 8h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z", "M2 14h2", "M20 14h2", "M15 13v2", "M9 13v2"],
+  remote: ["M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M12 7.5h.01", "M9.5 12h.01", "M14.5 12h.01", "M9.5 16h.01", "M14.5 16h.01"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

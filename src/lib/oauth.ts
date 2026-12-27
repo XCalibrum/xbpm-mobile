@@ -12,7 +12,7 @@ export const CLIENT_ID = "xbpm-mobile";
 export const REDIRECT_URI = "pl.calibrum.xbpm:/oauth";
 export const SCOPES = "processes.read runs.start runs.read";
 /** Asked for only when the server offers them (an older XBPM refuses an unknown scope). */
-export const EXTRA_SCOPES = ["tasks.read", "tasks.decide", "files.write", "agents.chat"] as const;
+export const EXTRA_SCOPES = ["tasks.read", "tasks.decide", "files.write", "agents.chat", "pilots.use"] as const;
 const TOKEN_PATH = "/api/ext/oauth/token";
 
 export type FetchFn = typeof fetch;

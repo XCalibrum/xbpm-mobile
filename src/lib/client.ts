@@ -1,6 +1,6 @@
 import { AppError, serverMessage } from "./errors";
 import { apiBase, refresh, revoke, type FetchFn, type Metadata, type Tokens } from "./oauth";
-import type { Account, AttachmentRef, ChannelProcess, Chat, ChatAgent, ChatBrief, ChatMessage, ChatQuery, OpenTask, Page, PickedFile, RunBrief, RunDetail, StartBody, TaskClaim, TaskDecision, TaskDetail } from "./types";
+import type { Account, AttachmentRef, ChannelProcess, Chat, ChatAgent, ChatBrief, ChatMessage, ChatQuery, OpenTask, Page, PickedFile, Pilot, PilotActivity, PilotBrief, PilotPress, RunBrief, RunDetail, StartBody, TaskClaim, TaskDecision, TaskDetail } from "./types";
 
 /** Where the refresh token lives (Keychain or Keystore in the app, memory in tests). */
 export interface TokenVault {
@@ -10,6 +10,9 @@ export interface TokenVault {
 
 /** Renew the access token this long before it expires. */
 const EARLY_MS = 60_000;
+/** A press may wait for a slow tool on the server. */
+export const PRESS_TIMEOUT_MS = 180_000;
+const PILOT = "/addons/pilot";
 
 /**
  * XBPM external API (`/api/ext/v1`) on behalf of the signed in person. The access token stays in memory only.
@@ -70,7 +73,10 @@ export class XbpmClient {
     await this.vault.save(null);
   }
 
-  private async send(method: string, path: string, body: unknown, token: string, form?: FormData): Promise<Response> {
+  private async send(method: string, path: string, body: unknown, token: string, form?: FormData, timeout?: number): Promise<Response> {
+    // only calls with their own limit: the others keep the limits of the phone
+    const abort = timeout ? new AbortController() : null;
+    const timer = abort ? setTimeout(() => abort.abort(), timeout) : undefined;
     try {
       return await this.fetchFn(`${this.base}${path}`, {
         method,
@@ -83,18 +89,22 @@ export class XbpmClient {
           ...(body === undefined || form ? {} : { "Content-Type": "application/json" }),
         },
         body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+        ...(abort ? { signal: abort.signal } : {}),
       });
     } catch {
+      if (abort?.signal.aborted) throw new AppError("timeout");
       throw new AppError("network", { server: new URL(this.base).host });
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  private async exec(method: string, path: string, body?: unknown, form?: FormData): Promise<Response> {
-    let res = await this.send(method, path, body, await this.token(), form);
+  private async exec(method: string, path: string, body?: unknown, form?: FormData, timeout?: number): Promise<Response> {
+    let res = await this.send(method, path, body, await this.token(), form, timeout);
     if (res.status === 401) {
       // the access token was refused (consent taken back, password changed): one renewal decides
       this.access = null;
-      res = await this.send(method, path, body, await this.renew(), form);
+      res = await this.send(method, path, body, await this.renew(), form, timeout);
       if (res.status === 401) {
         await this.forget();
         throw new AppError("signedOut");
@@ -109,8 +119,8 @@ export class XbpmClient {
     return res;
   }
 
-  async request<T>(method: string, path: string, body?: unknown, form?: FormData): Promise<T> {
-    const res = await this.exec(method, path, body, form);
+  async request<T>(method: string, path: string, body?: unknown, form?: FormData, timeout?: number): Promise<T> {
+    const res = await this.exec(method, path, body, form, timeout);
     return (res.status === 204 ? undefined : await res.json()) as T;
   }
 
@@ -218,6 +228,26 @@ export class XbpmClient {
 
   async deleteChat(chatId: string): Promise<void> {
     await this.request<void>("DELETE", `/conversations/${encodeURIComponent(chatId)}`);
+  }
+
+  // --- remotes of the Pilot add-on (needs the pilot feature) ---
+
+  pilots(q: string, offset: number, limit = 30): Promise<Page<PilotBrief>> {
+    const query = new URLSearchParams({ q, offset: String(offset), limit: String(limit) });
+    return this.request<Page<PilotBrief>>("GET", `${PILOT}/pilots?${query.toString()}`);
+  }
+
+  pilot(id: string): Promise<Pilot> {
+    return this.request<Pilot>("GET", `${PILOT}/pilots/${encodeURIComponent(id)}`);
+  }
+
+  /** `seen` is the key of the action shown to the person. */
+  pressPilot(id: string, elementId: string, seen: string): Promise<PilotPress> {
+    return this.request<PilotPress>("POST", `${PILOT}/pilots/${encodeURIComponent(id)}/press`, { element_id: elementId, seen }, undefined, PRESS_TIMEOUT_MS);
+  }
+
+  pilotActivity(kind: "process" | "agent", runId: string): Promise<PilotActivity> {
+    return this.request<PilotActivity>("GET", `${PILOT}/activity/${kind}/${encodeURIComponent(runId)}`);
   }
 
   /** Push notifications for this phone (needs the push feature turned on in XBPM). */

@@ -42,6 +42,10 @@ app only when it is on.
   become attachments. Pick the process and run it.
 - **QR code**: in XBPM, My settings, Connected apps, *Show a QR code for the phone*. In the app choose *Scan a QR
   code* instead of typing the address.
+- **Pilot**: with the Pilot add-on of XBPM, a tab lists your remotes (search and pages). Tap a button and the action
+  (a process, an MCP tool or an agent) runs on the server with your rights. Below the remote you see what is happening
+  and what each button runs. A sign in made before this needs one more sign in, the app asks for it. Remotes are built
+  in XBPM in the browser.
 
 The tasks, the chats and the markdown are drawn with native components. Text from agents is never shown as HTML:
 raw HTML appears as plain text, a link opens only as http, https, mailto or tel, and a picture loads only from your
@@ -111,6 +115,9 @@ wynik: kopiujesz go albo udostępniasz do innej aplikacji. To telefoniczny odpow
    serwera (XBPM, Moje ustawienia, Połączone aplikacje).
 6. Gdy zadanie może wziąć kilka osób, *Biorę to* pokazuje innym, kto nad nim pracuje. Widać to też na liście, a
    zadanie można oddać albo przejąć (samo się zwalnia po 30 minutach bez aktywności).
+7. Z dodatkiem Pilot zakładka *Pilot* pokazuje Twoje piloty. Przycisk uruchamia akcję na serwerze z Twoimi prawami,
+   a pod pilotem widać, co się dzieje i co uruchamia każdy przycisk. Po starszym logowaniu aplikacja poprosi o
+   ponowne. Piloty układa się w XBPM w przeglądarce.
 
 Powiadomienia push (gdy administrator je włączy) idą przez usługę Expo do Apple i Google. Serwer wysyła tylko tytuł
 zadania albo nazwę procesu. Dostęp telefonu odbierasz w XBPM, Moje ustawienia, Połączone aplikacje.

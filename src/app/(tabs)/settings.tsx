@@ -21,7 +21,7 @@ const THEMES: { value: Theme; key: Key }[] = [
   { value: "dark", key: "settings.theme.dark" },
 ];
 
-const FEATURES = ["tasks", "files", "agents", "push"] as const;
+const FEATURES = ["tasks", "files", "agents", "pilot", "push"] as const;
 
 /** Account, server, language and signing out. */
 export default function Settings() {

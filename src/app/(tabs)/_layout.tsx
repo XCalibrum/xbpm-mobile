@@ -35,6 +35,10 @@ export default function TabsLayout() {
         name="agents"
         options={{ title: t("tab.agents"), href: session.features.agents ? undefined : null, tabBarIcon: ({ color }) => <Icon name="agents" color={color} /> }}
       />
+      <Tabs.Screen
+        name="pilot"
+        options={{ title: t("tab.pilot"), href: session.features.pilot ? undefined : null, tabBarIcon: ({ color }) => <Icon name="remote" color={color} /> }}
+      />
       <Tabs.Screen name="history" options={{ title: t("tab.history"), tabBarIcon: ({ color }) => <Icon name="history" color={color} /> }} />
       <Tabs.Screen name="settings" options={{ title: t("tab.settings"), tabBarIcon: ({ color }) => <Icon name="settings" color={color} /> }} />
     </Tabs>
