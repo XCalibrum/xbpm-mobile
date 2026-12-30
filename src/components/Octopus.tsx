@@ -1,4 +1,6 @@
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
+import { usePenguins } from "../lib/look";
+import { Penguin } from "./Penguin";
 
 /**
  * The XBPM octopus (the realistic one from the XBPM sign in screen, taken from XBPM Desktop). Moods: idle,
@@ -43,7 +45,14 @@ export function suckersAlong(d: string) {
 const INK = "#2a2a30";
 const PAPER = "#fbf8f0";
 
-export function Octopus({ mood = "idle", size = 160 }: { mood?: Mood; hue?: number; size?: number }) {
+type Props = { mood?: Mood; hue?: number; size?: number };
+
+/** The mascot of the app: the octopus, or a penguin in the XBPM "penguins" look. */
+export function Octopus(props: Props) {
+  return usePenguins() ? <Penguin mood={props.mood} size={props.size} /> : <SeaOctopus {...props} />;
+}
+
+function SeaOctopus({ mood = "idle", size = 160 }: Props) {
   const lid = mood === "happy" ? 6 : mood === "oops" ? -2 : 0;
   const eyeY = mood === "happy" ? -0.6 : 0;
   const limb = (d: string) => (

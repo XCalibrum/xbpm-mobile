@@ -1,6 +1,7 @@
 import { getLocales } from "expo-localization";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { setLook } from "./look";
 import { AppState } from "react-native";
 import { XbpmClient } from "./client";
 import { AppError } from "./errors";
@@ -65,6 +66,11 @@ export function SessionProvider({ children, openAuth = systemOpenAuth }: { child
   const [client, setClient] = useState<XbpmClient | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [tasks, setTasks] = useState<OpenTask[] | null>(null);
+
+  // the mascot follows the XBPM system; it stays after signing out, until another account says otherwise
+  useEffect(() => {
+    if (account) setLook(account.look ?? "");
+  }, [account]);
 
   const save = useCallback((next: Saved) => {
     setSaved(next);
