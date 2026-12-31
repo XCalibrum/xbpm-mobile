@@ -17,4 +17,10 @@ describe("the penguins look", () => {
     await act(async () => setLook("egypt"));
     expect(screen.queryByTestId("camel")).not.toBeNull();
   });
+
+  it.each(["volcano", "space", "dungeon", "elves"])("shows the character of the %s look", async (look) => {
+    await render(<Octopus mood="idle" />);
+    await act(async () => setLook(look));
+    expect(screen.queryByTestId(`mascot-${look}`)).not.toBeNull();
+  });
 });
