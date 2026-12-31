@@ -24,7 +24,7 @@ export interface Account {
   scopes?: string[];
   features?: Partial<Features>;
   season?: string;
-  /** Visual style of the XBPM system, `penguins` changes the mascot. Missing on an older XBPM. */
+  /** Visual style of the XBPM system, `penguins` and `egypt` change the mascot. Missing on an older XBPM. */
   look?: string;
 }
 
