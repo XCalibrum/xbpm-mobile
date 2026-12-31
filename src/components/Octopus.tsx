@@ -1,6 +1,6 @@
 import Svg, { Circle, Ellipse, G, Path } from "react-native-svg";
 import { useEgypt, usePenguins } from "../lib/look";
-import { Ibis } from "./Ibis";
+import { Camel } from "./Camel";
 import { Penguin } from "./Penguin";
 
 /**
@@ -45,10 +45,10 @@ const INK = "#10131c";
 
 type Props = { mood?: Mood; hue?: number; size?: number };
 
-/** The mascot of the app: the octopus, a penguin in the XBPM "penguins" look or an ibis in "egypt". */
+/** The mascot of the app: the octopus, a penguin in the XBPM "penguins" look or a camel in "egypt". */
 export function Octopus(props: Props) {
   const penguins = usePenguins();
-  if (useEgypt()) return <Ibis mood={props.mood} size={props.size} />;
+  if (useEgypt()) return <Camel mood={props.mood} size={props.size} />;
   return penguins ? <Penguin mood={props.mood} size={props.size} /> : <SeaOctopus {...props} />;
 }
 

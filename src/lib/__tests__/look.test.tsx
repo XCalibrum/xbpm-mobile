@@ -12,9 +12,9 @@ describe("the penguins look", () => {
     expect(screen.queryByTestId("penguin")).not.toBeNull();
   });
 
-  it("shows an ibis in the egypt look", async () => {
+  it("shows a camel in the egypt look", async () => {
     await render(<Octopus mood="idle" />);
     await act(async () => setLook("egypt"));
-    expect(screen.queryByTestId("ibis")).not.toBeNull();
+    expect(screen.queryByTestId("camel")).not.toBeNull();
   });
 });
