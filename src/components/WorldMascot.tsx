@@ -2,7 +2,7 @@ import Svg, { Circle, Ellipse, G, Path } from "react-native-svg";
 import { mascotFor, type Shape, type WorldId } from "../lib/mascots";
 import type { Mood } from "./Octopus";
 
-/** The mascot of the XBPM looks `volcano`, `space`, `dungeon` and `elves`: the first character of the look. */
+/** The mascot of the XBPM looks `volcano`, `space`, `dungeon`, `elves`, `cats` and `dogs`: the first character of the look. */
 export function WorldMascot({ world, mood = "idle", size = 160 }: { world: WorldId; mood?: Mood; size?: number }) {
   const color = "#1e88e5";
   const m = mascotFor(world, color, 0);
