@@ -18,7 +18,7 @@ describe("the penguins look", () => {
     expect(screen.queryByTestId("camel")).not.toBeNull();
   });
 
-  it.each(["volcano", "space", "dungeon", "elves", "cats", "dogs"])("shows the character of the %s look", async (look) => {
+  it.each(["volcano", "space", "dungeon", "elves", "cats", "dogs", "christmas"])("shows the character of the %s look", async (look) => {
     await render(<Octopus mood="idle" />);
     await act(async () => setLook(look));
     expect(screen.queryByTestId(`mascot-${look}`)).not.toBeNull();
