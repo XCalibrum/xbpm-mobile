@@ -17,7 +17,7 @@ copy it or share it to another app. The app is the phone companion of
    another device). XBPM rotates the refresh token and drops the consent when an old one is used again.
 3. Type a prompt and tap a process. Recently used processes come first. A process that needs more than the prompt
    opens a small form (text, numbers, dates, yes or no, choices).
-4. The octopus works until the run ends, then shows the result with *Copy*, *Share* and *Open in XBPM*.
+4. The mascot works until the run ends, then shows the result with *Copy*, *Share* and *Open in XBPM*.
 5. *History* lists your latest runs, from XBPM and from the apps. *Settings* shows the account, what the
    administrator turned on, notifications, the language, the look (light, dark or like the phone) and *Sign out*
    (XBPM forgets the refresh token).
